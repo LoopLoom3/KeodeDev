@@ -1,0 +1,49 @@
+{
+  "llm": {
+    "provider": "openai_compatible",
+    "base_url": "https://api.relaymodels.com/v1",
+    "api_key": "sk-example-key",
+    "model": "deepseek-v4.1-flash",
+    "fallback_models": ["deepseek-chat", "gpt-4o-mini"],
+    "max_tokens": 4096,
+    "temperature": 0.95,
+    "top_p": 0.95,
+    "frequency_penalty": 0.3,
+    "presence_penalty": 0.3,
+    "request_timeout": 60,
+    "enable_thinking": false,
+    "extra_headers": {
+      "HTTP-Referer": "https://keode.local",
+      "X-Title": "Keode"
+    },
+    "proxy": null,
+    "json_mode": true
+  },
+  "mood": "neutral",
+  "energy": 85,
+  "trust": {
+    "8621981362": 75
+  },
+  "intimacy": {
+    "8621981362": 20
+  },
+  "sleep_state": {
+    "next_sleep_at": null,
+    "is_sleeping": false,
+    "wake_at": null
+  },
+  "last_seen_owner": null,
+  "wake_state": {
+    "last_tick_at": null,
+    "next_tick_at": null,
+    "consecutive_idle_ticks": 0
+  },
+  "counters": {
+    "initiative_today": 0,
+    "messages_today": 0,
+    "groups_joined_today": 0,
+    "web_searches_today": 0
+  },
+  "known_groups": [],
+  "pending_actions": []
+}

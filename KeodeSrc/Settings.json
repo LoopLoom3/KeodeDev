@@ -1,0 +1,58 @@
+{
+  "paths": {
+    "memory_dir": "Memory",
+    "logs_dir": "Memory/Logs",
+    "diary_dir": "Memory/diary",
+    "summaries_dir": "Memory/summaries",
+    "patches_dir": "KeodeDev/KeodeSrc/patches",
+    "backups_dir": "KeodeDev/KeodeSrc/backups",
+    "browser_cache": "sandbox/browser_cache",
+    "memory_db": "Memory/keode_memory.db",
+    "learn_db": "Memory/keode_learn.db",
+    "working_memory": "Memory/working_memory.md"
+  },
+  "owner_id": 8621981362,
+  "timezone": "Asia/Novokuznetsk",
+  "limits": {
+    "max_message_len": 160,
+    "max_messages_per_day": 10,
+    "max_group_joins_per_day": 1,
+    "max_web_searches_per_hour": 30,
+    "max_offline_per_day": 3,
+    "browser_action_rate_s": 10
+  },
+  "trust": {
+    "friendship_threshold": 60,
+    "intimacy_threshold": 70,
+    "min_friendship_days": 14
+  },
+  "sleep_window": {
+    "start_hour": 23,
+    "end_hour": 12,
+    "min_duration_hours": 4,
+    "max_duration_hours": 8
+  },
+  "wake_loop": {
+    "min_minutes": 10,
+    "max_minutes": 25,
+    "enabled": true
+  },
+  "flags": {
+    "ENABLE_SELFMOD": true,
+    "ENABLE_BROWSER": true,
+    "ENABLE_GROUPS": true,
+    "ENABLE_SHELL": true
+  },
+  "blacklist_commands": [
+    "rm -rf /",
+    "mkfs",
+    "dd of=/dev/",
+    ":(){ :|:& };:",
+    "shutdown",
+    "reboot",
+    "poweroff",
+    "> /dev/sda",
+    "chmod -R 777 /",
+    "> /etc/passwd"
+  ]
+}
