@@ -20,7 +20,10 @@ logger = setup_logger("app")
 
 class KeodeApp:
     def __init__(self, env_path=".env", settings_path="KeodeSrc/Settings.json"):
-        load_dotenv(env_path)
+        env_file = Path(env_path)
+        if not env_file.is_absolute():
+            env_file = Path(__file__).resolve().parent.parent / env_file
+        load_dotenv(env_file)
         
         self.api_id = os.getenv("TG_API_ID")
         self.api_hash = os.getenv("TG_API_HASH")
@@ -365,6 +368,13 @@ class KeodeApp:
             
             queue_task = asyncio.create_task(self.process_message_queue())
             ipc_task = asyncio.create_task(self.ipc_listener_task())
+            ipc.cleanup(ipc.APP_SOCK)
+            app_state = {"conns": set(), "stop": False}
+            ipc_server = await ipc.serve(
+                ipc.APP_SOCK,
+                lambda msg: self.handle_ipc_command(msg),
+                app_state,
+            )
             
             logger.info("KeodeApp is running and ready for commands")
             
@@ -380,6 +390,14 @@ class KeodeApp:
             logger.error(f"KeodeApp error: {e}", exc_info=True)
         finally:
             self.is_running = False
+            app_state = locals().get("app_state")
+            if app_state:
+                app_state["stop"] = True
+            ipc_server = locals().get("ipc_server")
+            if ipc_server:
+                ipc_server.close()
+                await ipc_server.wait_closed()
+                ipc.cleanup(ipc.APP_SOCK)
             if self.client:
                 await self.client.disconnect()
             logger.info("KeodeApp stopped")

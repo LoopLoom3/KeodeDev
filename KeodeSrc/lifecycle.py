@@ -17,7 +17,10 @@ def start_app(app_script="KeodeSrc/app.py"):
         logger.info("App is already running (PID: {})".format(_app_process.pid))
         return _app_process
     
-    if not Path(app_script).exists():
+    script_path = Path(app_script)
+    if not script_path.is_absolute():
+        script_path = Path(__file__).resolve().parent.parent / script_path
+    if not script_path.exists():
         logger.error(f"App script not found: {app_script}")
         return None
     
@@ -26,7 +29,8 @@ def start_app(app_script="KeodeSrc/app.py"):
     
     try:
         _app_process = subprocess.Popen(
-            [sys.executable, app_script],
+            [sys.executable, str(script_path)],
+            cwd=str(script_path.parent.parent),
             env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

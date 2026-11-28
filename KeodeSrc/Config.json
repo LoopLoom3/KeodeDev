@@ -2,7 +2,7 @@
   "llm": {
     "provider": "openai_compatible",
     "base_url": "https://api.relaymodels.com/v1",
-    "api_key": "sk-cVFOFXmApspge8NWMVxGSEs6ksztv6m92iSVInUGLHlxSPxS",
+    "api_key": "",
     "model": "qwen3.7-max",
     "fallback_models": [
       "deepseek-chat",

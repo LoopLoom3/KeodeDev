@@ -4,7 +4,7 @@ import shutil
 import platform
 from pathlib import Path
 from utils import setup_logger
-from security import is_blacklisted
+from security import is_command_blacklisted
 
 logger = setup_logger("system_control")
 
@@ -12,7 +12,7 @@ def run_shell(cmd, timeout=30):
     if not cmd:
         return "empty command"
     
-    if is_blacklisted(cmd):
+    if is_command_blacklisted(cmd):
         logger.warning(f"Dangerous command blocked: {cmd}")
         return "command blocked by security policy"
     

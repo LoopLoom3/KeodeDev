@@ -7,6 +7,11 @@ import asyncio
 import threading
 from pathlib import Path
 
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    load_dotenv = lambda *args, **kwargs: False
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import utils
@@ -32,6 +37,7 @@ import learning_loop
 
 class Main:
     def __init__(self):
+        load_dotenv(ROOT / ".env")
         self.settings_path = SRC / "Settings.json"
         self.config_path = SRC / "Config.json"
         self.promt_path = SRC / "PROMT.txt"
@@ -91,6 +97,9 @@ class Main:
         cfg.setdefault("counters", {"initiative_today": 0, "messages_today": 0, "date": date_str()})
         cfg.setdefault("active_chats", [])
         cfg.setdefault("selfmod_pending", None)
+        llm = cfg.setdefault("llm", {})
+        if not llm.get("api_key"):
+            llm["api_key"] = os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or ""
         return cfg
 
     def save_config(self, force=False):

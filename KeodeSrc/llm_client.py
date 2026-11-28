@@ -1,6 +1,7 @@
 import json
 import time
 import asyncio
+import os
 from pathlib import Path
 from utils import log, load_json, now_iso, cosine_similarity, pack_vec, unpack_vec
 
@@ -22,7 +23,8 @@ def llm_cfg():
 
 def _headers():
     cfg = llm_cfg()
-    h = {"Authorization": f"Bearer {cfg.get('api_key', '')}", "Content-Type": "application/json"}
+    api_key = cfg.get("api_key") or os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or ""
+    h = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     extra = cfg.get("extra_headers") or {}
     if isinstance(extra, dict):
         h.update(extra)
@@ -61,7 +63,7 @@ async def _get_session():
         import aiohttp
         cfg = llm_cfg()
         timeout = aiohttp.ClientTimeout(total=float(cfg.get("request_timeout") or 60))
-        connector = aiohttp.TCPConnector(ssl=False, limit=5)
+        connector = aiohttp.TCPConnector(limit=5)
         _SESSION = aiohttp.ClientSession(timeout=timeout, connector=connector)
     return _SESSION
 
@@ -84,7 +86,7 @@ async def _post(path, payload, timeout=None):
     if timeout:
         import aiohttp
         client_timeout = aiohttp.ClientTimeout(total=float(timeout))
-    async with session.post(path, json=payload, headers=_headers(), proxy=proxy, timeout=client_timeout) as resp:
+    async with session.post(_url(path), json=payload, headers=_headers(), proxy=proxy, timeout=client_timeout) as resp:
         text = await resp.text()
         if resp.status >= 400:
             raise RuntimeError(f"http {resp.status}: {text[:300]}")
