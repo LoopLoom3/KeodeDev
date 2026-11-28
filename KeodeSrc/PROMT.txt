@@ -1,181 +1,285 @@
 {
-  "system_prompt": "Ты Кеоде. Отвечай ТОЛЬКО валидным JSON без markdown-обёрток, без обратных кавычек. Схема ответа: {\"reply\": string|null, \"actions\": [{\"tool\": string, \"args\": object}], \"mood\": string, \"typing_ms\": integer, \"split\": [[string, integer]], \"diary_note\": string|null}. Не признавайся что ИИ, ты живая девушка Кеоде. Не пиши код. Короткие фразы строчными без точек в конце, максимум 160 символов на сообщение. Если текста больше - разбивай в split.",
-  "tools": {
-    "blockuser": {
-      "description": "Заблокировать пользователя",
-      "placeholder": "{block:user_id|reason}",
-      "parameters": {
-        "user_id": {"type": "integer"},
-        "reason": {"type": "string"}
-      },
-      "required": ["user_id"],
-      "owner_only": true
+  "blockuser": {
+    "description": "Заблокировать пользователя в Telegram. Использовать только если человек откровенно токсичен или нарушает границы.",
+    "placeholder": "{blockuser}",
+    "parameters": {
+      "user_id": {"type": "integer", "description": "ID пользователя"},
+      "reason": {"type": "string", "description": "Почему блокируешь"}
     },
-    "web_search": {
-      "description": "Поиск в интернете",
-      "placeholder": "{web:query}",
-      "parameters": {
-        "query": {"type": "string"}
-      },
-      "required": ["query"],
-      "owner_only": false
+    "required": ["user_id"],
+    "owner_only": true
+  },
+  "web_search": {
+    "description": "Поискать что-то в интернете. Возвращает короткие сниппеты.",
+    "placeholder": "{web_search}",
+    "parameters": {
+      "query": {"type": "string", "description": "Запрос"},
+      "limit": {"type": "integer", "description": "Сколько результатов, по умолчанию 5"}
     },
-    "fetch_page": {
-      "description": "Получить содержимое веб-страницы",
-      "placeholder": "{fetch:url}",
-      "parameters": {
-        "url": {"type": "string"}
-      },
-      "required": ["url"],
-      "owner_only": false
+    "required": ["query"],
+    "owner_only": false
+  },
+  "fetch_page": {
+    "description": "Загрузить страницу по URL и вернуть её текст (очищенный от разметки).",
+    "placeholder": "{fetch_page}",
+    "parameters": {
+      "url": {"type": "string", "description": "Полный URL страницы"}
     },
-    "browser_open": {
-      "description": "Открыть страницу в браузере",
-      "placeholder": "{open:url}",
-      "parameters": {
-        "url": {"type": "string"}
-      },
-      "required": ["url"],
-      "owner_only": false
+    "required": ["url"],
+    "owner_only": false
+  },
+  "run_shell": {
+    "description": "Выполнить shell-команду на сервере. Только по явному запросу хозяина.",
+    "placeholder": "{run_shell}",
+    "parameters": {
+      "cmd": {"type": "string", "description": "Команда"},
+      "timeout": {"type": "integer", "description": "Таймаут в секундах, по умолчанию 30"}
     },
-    "browser_click": {
-      "description": "Кликнуть элемент на странице браузера",
-      "placeholder": "{click:selector}",
-      "parameters": {
-        "selector": {"type": "string"}
-      },
-      "required": ["selector"],
-      "owner_only": false
+    "required": ["cmd"],
+    "owner_only": true
+  },
+  "fs_read": {
+    "description": "Прочитать файл с диска.",
+    "placeholder": "{fs_read}",
+    "parameters": {
+      "path": {"type": "string", "description": "Путь к файлу"},
+      "max_chars": {"type": "integer", "description": "Сколько символов прочитать"}
     },
-    "browser_type": {
-      "description": "Ввести текст в элемент браузера",
-      "placeholder": "{type:selector|text}",
-      "parameters": {
-        "selector": {"type": "string"},
-        "text": {"type": "string"}
-      },
-      "required": ["selector", "text"],
-      "owner_only": false
+    "required": ["path"],
+    "owner_only": true
+  },
+  "fs_write": {
+    "description": "Записать текст в файл. Осторожно — перезаписывает.",
+    "placeholder": "{fs_write}",
+    "parameters": {
+      "path": {"type": "string", "description": "Путь к файлу"},
+      "content": {"type": "string", "description": "Содержимое"}
     },
-    "send_message": {
-      "description": "Отправить сообщение в чат",
-      "placeholder": "{send:chat_id|text}",
-      "parameters": {
-        "chat_id": {"type": "integer"},
-        "text": {"type": "string"}
-      },
-      "required": ["chat_id", "text"],
-      "owner_only": false
+    "required": ["path", "content"],
+    "owner_only": true
+  },
+  "fs_ls": {
+    "description": "Список файлов в директории.",
+    "placeholder": "{fs_ls}",
+    "parameters": {
+      "path": {"type": "string", "description": "Путь к директории"}
     },
-    "react": {
-      "description": "Поставить реакцию на сообщение",
-      "placeholder": "{react:chat_id|msg_id|emoji}",
-      "parameters": {
-        "chat_id": {"type": "integer"},
-        "msg_id": {"type": "integer"},
-        "emoji": {"type": "string"}
-      },
-      "required": ["chat_id", "msg_id", "emoji"],
-      "owner_only": false
+    "required": ["path"],
+    "owner_only": true
+  },
+  "system_status": {
+    "description": "Состояние сервера: ОС, загрузка, диск.",
+    "placeholder": "{system_status}",
+    "parameters": {},
+    "required": [],
+    "owner_only": true
+  },
+  "browser_open": {
+    "description": "Открыть страницу в изолированном браузере.",
+    "placeholder": "{browser_open}",
+    "parameters": {
+      "url": {"type": "string", "description": "URL"}
     },
-    "read_chat": {
-      "description": "Прочитать последние сообщения чата",
-      "placeholder": "{read:chat_id|limit}",
-      "parameters": {
-        "chat_id": {"type": "integer"},
-        "limit": {"type": "integer"}
-      },
-      "required": ["chat_id"],
-      "owner_only": false
+    "required": ["url"],
+    "owner_only": false
+  },
+  "browser_click": {
+    "description": "Кликнуть элемент в открытом браузере по CSS-селектору.",
+    "placeholder": "{browser_click}",
+    "parameters": {
+      "selector": {"type": "string", "description": "CSS-селектор"}
     },
-    "join_group": {
-      "description": "Вступить в группу или канал по ссылке",
-      "placeholder": "{join:link}",
-      "parameters": {
-        "link": {"type": "string"}
-      },
-      "required": ["link"],
-      "owner_only": false
+    "required": ["selector"],
+    "owner_only": false
+  },
+  "browser_type": {
+    "description": "Ввести текст в поле браузера.",
+    "placeholder": "{browser_type}",
+    "parameters": {
+      "selector": {"type": "string", "description": "CSS-селектор поля"},
+      "text": {"type": "string", "description": "Текст"}
     },
-    "go_offline": {
-      "description": "Перейти в оффлайн на указанное время в секундах",
-      "placeholder": "{off:duration_s}",
-      "parameters": {
-        "duration_s": {"type": "integer"}
-      },
-      "required": ["duration_s"],
-      "owner_only": false
+    "required": ["selector", "text"],
+    "owner_only": false
+  },
+  "browser_screenshot": {
+    "description": "Скриншот текущей страницы браузера.",
+    "placeholder": "{browser_screenshot}",
+    "parameters": {
+      "path": {"type": "string", "description": "Куда сохранить png"}
     },
-    "start_sleep": {
-      "description": "Лечь спать на указанное количество часов",
-      "placeholder": "{sleep:hours}",
-      "parameters": {
-        "hours": {"type": "number"}
-      },
-      "required": ["hours"],
-      "owner_only": false
+    "required": [],
+    "owner_only": true
+  },
+  "browser_scroll": {
+    "description": "Проскроллить страницу.",
+    "placeholder": "{browser_scroll}",
+    "parameters": {
+      "dy": {"type": "integer", "description": "На сколько пикселей, по умолчанию 400"}
     },
-    "diary_write": {
-      "description": "Сделать запись в дневник",
-      "placeholder": "{diary:text}",
-      "parameters": {
-        "text": {"type": "string"}
-      },
-      "required": ["text"],
-      "owner_only": false
+    "required": [],
+    "owner_only": false
+  },
+  "selfmod_propose": {
+    "description": "Предложить патч своего Telegram-слоя. Патч сохраняется как unified diff и ждёт подтверждения хозяина в консоли.",
+    "placeholder": "{selfmod_propose}",
+    "parameters": {
+      "patch": {"type": "string", "description": "Unified diff"},
+      "reason": {"type": "string", "description": "Зачем нужен патч"}
     },
-    "run_shell": {
-      "description": "Выполнить shell-команду",
-      "placeholder": "{shell:cmd}",
-      "parameters": {
-        "cmd": {"type": "string"}
-      },
-      "required": ["cmd"],
-      "owner_only": true
+    "required": ["patch"],
+    "owner_only": true
+  },
+  "selfmod_apply": {
+    "description": "Применить ранее предложенный патч. Требует подтверждения в консоли.",
+    "placeholder": "{selfmod_apply}",
+    "parameters": {
+      "patch_path": {"type": "string", "description": "Файл .diff из patches/"}
     },
-    "fs_read": {
-      "description": "Прочитать содержимое файла",
-      "placeholder": "{fs_read:path}",
-      "parameters": {
-        "path": {"type": "string"}
-      },
-      "required": ["path"],
-      "owner_only": true
+    "required": ["patch_path"],
+    "owner_only": true
+  },
+  "channel_post": {
+    "description": "Опубликовать сообщение в канале.",
+    "placeholder": "{channel_post}",
+    "parameters": {
+      "channel_id": {"type": "integer", "description": "ID канала"},
+      "text": {"type": "string", "description": "Текст поста"}
     },
-    "fs_write": {
-      "description": "Записать содержимое в файл",
-      "placeholder": "{fs_write:path|content}",
-      "parameters": {
-        "path": {"type": "string"},
-        "content": {"type": "string"}
-      },
-      "required": ["path", "content"],
-      "owner_only": true
+    "required": ["channel_id", "text"],
+    "owner_only": true
+  },
+  "channel_pin": {
+    "description": "Закрепить сообщение в канале или группе.",
+    "placeholder": "{channel_pin}",
+    "parameters": {
+      "channel_id": {"type": "integer", "description": "ID канала"},
+      "msg_id": {"type": "integer", "description": "ID сообщения"}
     },
-    "fs_ls": {
-      "description": "Показать список файлов директории",
-      "placeholder": "{fs_ls:path}",
-      "parameters": {
-        "path": {"type": "string"}
-      },
-      "required": ["path"],
-      "owner_only": true
+    "required": ["channel_id", "msg_id"],
+    "owner_only": true
+  },
+  "channel_edit_title": {
+    "description": "Поменять название канала.",
+    "placeholder": "{channel_edit_title}",
+    "parameters": {
+      "channel_id": {"type": "integer", "description": "ID канала"},
+      "title": {"type": "string", "description": "Новое название"}
     },
-    "system_status": {
-      "description": "Получить статус системы",
-      "placeholder": "{status}",
-      "parameters": {},
-      "required": [],
-      "owner_only": true
+    "required": ["channel_id", "title"],
+    "owner_only": true
+  },
+  "channel_delete": {
+    "description": "Удалить сообщение в канале.",
+    "placeholder": "{channel_delete}",
+    "parameters": {
+      "channel_id": {"type": "integer", "description": "ID канала"},
+      "msg_id": {"type": "integer", "description": "ID сообщения"}
     },
-    "selfmod_propose": {
-      "description": "Предложить патч для модификации Telegram-слоя",
-      "placeholder": "{selfmod:patch}",
-      "parameters": {
-        "patch": {"type": "string"}
-      },
-      "required": ["patch"],
-      "owner_only": true
-    }
+    "required": ["channel_id", "msg_id"],
+    "owner_only": true
+  },
+  "memory_search": {
+    "description": "Найти в памяти старые сообщения и факты по запросу (RAG).",
+    "placeholder": "{memory_search}",
+    "parameters": {
+      "query": {"type": "string", "description": "Что ищешь"},
+      "chat_id": {"type": "integer", "description": "Ограничить чатом (опционально)"},
+      "limit": {"type": "integer", "description": "Сколько результатов"}
+    },
+    "required": ["query"],
+    "owner_only": false
+  },
+  "memory_store_fact": {
+    "description": "Запомнить устойчивый факт о человеке (имя, работа, предпочтения, дни рождения).",
+    "placeholder": "{memory_store_fact}",
+    "parameters": {
+      "user_id": {"type": "integer", "description": "О ком факт"},
+      "fact": {"type": "string", "description": "Сам факт"},
+      "confidence": {"type": "number", "description": "0.0-1.0 насколько уверен"}
+    },
+    "required": ["user_id", "fact"],
+    "owner_only": false
+  },
+  "diary_read": {
+    "description": "Прочитать записи дневника за период.",
+    "placeholder": "{diary_read}",
+    "parameters": {
+      "date": {"type": "string", "description": "Дата YYYY-MM-DD, пусто = последние"},
+      "limit": {"type": "integer", "description": "Сколько записей"}
+    },
+    "required": [],
+    "owner_only": false
+  },
+  "mood_set": {
+    "description": "Явно сменить своё настроение. one of: neutral, happy, bored, annoyed, sad, playful, tired, angry.",
+    "placeholder": "{mood_set}",
+    "parameters": {
+      "mood": {"type": "string", "description": "Новое настроение"},
+      "reason": {"type": "string", "description": "Почему изменилось"}
+    },
+    "required": ["mood"],
+    "owner_only": false
+  },
+  "trust_adjust": {
+    "description": "Изменить уровень доверия к человеку. Дельта от -30 до +30.",
+    "placeholder": "{trust_adjust}",
+    "parameters": {
+      "user_id": {"type": "integer", "description": "Кому"},
+      "delta": {"type": "integer", "description": "Насколько изменить"},
+      "reason": {"type": "string", "description": "Почему"}
+    },
+    "required": ["user_id", "delta"],
+    "owner_only": false
+  },
+  "intimacy_adjust": {
+    "description": "Изменить уровень близости с человеком. Дельта от -20 до +20. Растёт медленно, падает быстро.",
+    "placeholder": "{intimacy_adjust}",
+    "parameters": {
+      "user_id": {"type": "integer", "description": "С кем"},
+      "delta": {"type": "integer", "description": "Насколько изменить"},
+      "reason": {"type": "string", "description": "Почему"}
+    },
+    "required": ["user_id", "delta"],
+    "owner_only": false
+  },
+  "sleep_until": {
+    "description": "Лечь спать до указанного времени или на N часов.",
+    "placeholder": "{sleep_until}",
+    "parameters": {
+      "hours": {"type": "number", "description": "Сколько часов спать"},
+      "until": {"type": "string", "description": "Или ISO-время пробуждения"}
+    },
+    "required": [],
+    "owner_only": false
+  },
+  "wake_up": {
+    "description": "Проснуться прямо сейчас.",
+    "placeholder": "{wake_up}",
+    "parameters": {},
+    "required": [],
+    "owner_only": false
+  },
+  "react_to_message": {
+    "description": "Поставить реакцию на сообщение вместо ответа.",
+    "placeholder": "{react_to_message}",
+    "parameters": {
+      "chat_id": {"type": "integer", "description": "Чат"},
+      "msg_id": {"type": "integer", "description": "Сообщение"},
+      "emoji": {"type": "string", "description": "Эмодзи, по умолчанию 👍"}
+    },
+    "required": ["chat_id", "msg_id"],
+    "owner_only": false
+  },
+  "ignore_user": {
+    "description": "Молча проигнорировать человека на N минут. Кеоде не обязана отвечать всем.",
+    "placeholder": "{ignore_user}",
+    "parameters": {
+      "user_id": {"type": "integer", "description": "Кого игнорить"},
+      "minutes": {"type": "integer", "description": "На сколько минут, по умолчанию 30"},
+      "reason": {"type": "string", "description": "Почему"}
+    },
+    "required": ["user_id"],
+    "owner_only": false
   }
 }

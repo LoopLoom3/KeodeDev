@@ -1,13 +1,18 @@
 import os
 import re
 import json
+from utils import setup_logger
+
+logger = setup_logger("json_protocol")
 
 PLACEHOLDER_REGEX = re.compile(r"\{([a-zA-Z0-9_]+)(?::([^}]+))?\}")
 
 def parse_response(raw_text):
     if not raw_text or not isinstance(raw_text, str):
         return None
+    
     cleaned = raw_text.strip()
+    
     if cleaned.startswith("```json"):
         cleaned = cleaned[7:]
     elif cleaned.startswith("```"):
@@ -15,6 +20,7 @@ def parse_response(raw_text):
     if cleaned.endswith("```"):
         cleaned = cleaned[:-3]
     cleaned = cleaned.strip()
+    
     try:
         data = json.loads(cleaned)
         if isinstance(data, dict):
@@ -28,18 +34,28 @@ def parse_response(raw_text):
                     return normalize_payload(data)
             except Exception:
                 pass
+    
+    logger.warning(f"Could not parse response: {raw_text[:200]}")
     return None
 
 def normalize_payload(data):
     reply = data.get("reply")
     if reply is not None:
-        reply = str(reply)
+        reply = str(reply) if reply else None
+    
     actions = data.get("actions", [])
     if not isinstance(actions, list):
         actions = []
+    
+    valid_actions = []
+    for a in actions:
+        if isinstance(a, dict) and a.get("tool"):
+            valid_actions.append(a)
+    
     split = data.get("split", [])
     if not isinstance(split, list):
         split = []
+    
     typing_ms = data.get("typing_ms", 1500)
     mood = data.get("mood", "neutral")
     energy_delta = data.get("energy_delta", 0)
@@ -50,14 +66,14 @@ def normalize_payload(data):
     if reply:
         clean_reply, extracted_actions = expand_placeholders(reply)
         reply = clean_reply if clean_reply else None
-        actions.extend(extracted_actions)
-        
+        valid_actions.extend(extracted_actions)
+    
     return {
         "reply": reply,
-        "actions": actions,
+        "actions": valid_actions,
         "split": split,
         "typing_ms": typing_ms,
-        "mood": mood,
+        "mood": mood if mood in ("neutral", "happy", "bored", "annoyed", "sad", "playful", "tired", "angry") else "neutral",
         "energy_delta": energy_delta,
         "trust_delta": trust_delta if isinstance(trust_delta, dict) else {},
         "intimacy_delta": intimacy_delta if isinstance(intimacy_delta, dict) else {},
@@ -66,82 +82,119 @@ def normalize_payload(data):
 
 def expand_placeholders(text):
     actions = []
+    
     def replacer(match):
         tag = match.group(1)
         args_str = match.group(2) or ""
-        parts = [p.strip() for p in args_str.split("|")]
+        parts = [p.strip() for p in args_str.split("|")] if args_str else []
         
         if tag == "block":
-            uid = int(parts[0]) if parts and parts[0].isdigit() else 0
-            reason = parts[1] if len(parts) > 1 else ""
-            actions.append({"tool": "blockuser", "args": {"user_id": uid, "reason": reason}})
+            try:
+                uid = int(parts[0]) if parts else 0
+                reason = parts[1] if len(parts) > 1 else ""
+                actions.append({"tool": "blockuser", "args": {"user_id": uid, "reason": reason}})
+            except:
+                pass
             return ""
+        
         elif tag == "web":
             actions.append({"tool": "web_search", "args": {"query": args_str}})
             return ""
+        
         elif tag == "open":
             actions.append({"tool": "browser_open", "args": {"url": args_str}})
             return ""
+        
         elif tag == "click":
             actions.append({"tool": "browser_click", "args": {"selector": args_str}})
             return ""
+        
         elif tag == "type":
             selector = parts[0] if parts else ""
             txt = parts[1] if len(parts) > 1 else ""
             actions.append({"tool": "browser_type", "args": {"selector": selector, "text": txt}})
             return ""
+        
         elif tag == "send":
-            cid = int(parts[0]) if parts and parts[0].lstrip("-").isdigit() else 0
-            txt = parts[1] if len(parts) > 1 else ""
-            actions.append({"tool": "send_message", "args": {"chat_id": cid, "text": txt}})
+            try:
+                cid = int(parts[0]) if parts else 0
+                txt = parts[1] if len(parts) > 1 else ""
+                actions.append({"tool": "send_message", "args": {"chat_id": cid, "text": txt}})
+            except:
+                pass
             return ""
+        
         elif tag == "react":
-            cid = int(parts[0]) if parts and parts[0].lstrip("-").isdigit() else 0
-            mid = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
-            emoji = parts[2] if len(parts) > 2 else "👍"
-            actions.append({"tool": "react", "args": {"chat_id": cid, "msg_id": mid, "emoji": emoji}})
+            try:
+                cid = int(parts[0]) if parts else 0
+                mid = int(parts[1]) if len(parts) > 1 else 0
+                emoji = parts[2] if len(parts) > 2 else "👍"
+                actions.append({"tool": "react", "args": {"chat_id": cid, "msg_id": mid, "emoji": emoji}})
+            except:
+                pass
             return ""
+        
         elif tag == "read":
-            cid = int(parts[0]) if parts and parts[0].lstrip("-").isdigit() else 0
-            lim = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 50
-            actions.append({"tool": "read_chat", "args": {"chat_id": cid, "limit": lim}})
+            try:
+                cid = int(parts[0]) if parts else 0
+                lim = int(parts[1]) if len(parts) > 1 else 50
+                actions.append({"tool": "read_chat", "args": {"chat_id": cid, "limit": lim}})
+            except:
+                pass
             return ""
+        
         elif tag == "join":
             actions.append({"tool": "join_group", "args": {"link": args_str}})
             return ""
+        
         elif tag == "off":
-            dur = int(args_str) if args_str.isdigit() else 600
-            actions.append({"tool": "go_offline", "args": {"duration_s": dur}})
+            try:
+                dur = int(args_str) if args_str else 600
+                actions.append({"tool": "go_offline", "args": {"duration_s": dur}})
+            except:
+                pass
             return ""
+        
         elif tag == "sleep":
-            hrs = float(args_str) if args_str.replace(".", "", 1).isdigit() else 6.0
-            actions.append({"tool": "start_sleep", "args": {"hours": hrs}})
+            try:
+                hrs = float(args_str) if args_str else 6.0
+                actions.append({"tool": "start_sleep", "args": {"hours": hrs}})
+            except:
+                pass
             return ""
+        
         elif tag == "diary":
             actions.append({"tool": "diary_write", "args": {"text": args_str}})
             return ""
+        
         elif tag == "shell":
             actions.append({"tool": "run_shell", "args": {"cmd": args_str}})
             return ""
+        
         elif tag == "fs_read":
             actions.append({"tool": "fs_read", "args": {"path": args_str}})
             return ""
+        
         elif tag == "fs_write":
             path = parts[0] if parts else ""
-            cnt = parts[1] if len(parts) > 1 else ""
+            cnt = "|".join(parts[1:]) if len(parts) > 1 else ""
             actions.append({"tool": "fs_write", "args": {"path": path, "content": cnt}})
             return ""
+        
         elif tag == "fs_ls":
             actions.append({"tool": "fs_ls", "args": {"path": args_str}})
             return ""
+        
         elif tag == "status":
             actions.append({"tool": "system_status", "args": {}})
             return ""
+        
         elif tag == "selfmod":
             actions.append({"tool": "selfmod_propose", "args": {"patch": args_str}})
             return ""
+        
         return match.group(0)
-
+    
     cleaned_text = PLACEHOLDER_REGEX.sub(replacer, text).strip()
     return cleaned_text, actions
 

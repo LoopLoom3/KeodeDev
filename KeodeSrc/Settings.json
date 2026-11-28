@@ -1,58 +1,51 @@
 {
+  "owner_id": 8621981362,
+  "owner_username": "FameShellcc",
   "paths": {
-    "memory_dir": "Memory",
-    "logs_dir": "Memory/Logs",
-    "diary_dir": "Memory/diary",
-    "summaries_dir": "Memory/summaries",
-    "patches_dir": "KeodeDev/KeodeSrc/patches",
-    "backups_dir": "KeodeDev/KeodeSrc/backups",
-    "browser_cache": "sandbox/browser_cache",
-    "memory_db": "Memory/keode_memory.db",
+    "memory": "Memory",
+    "logs": "Memory/Logs",
+    "diary": "Memory/diary",
+    "db": "Memory/keode_memory.db",
     "learn_db": "Memory/keode_learn.db",
+    "session": "KeodeSrc/keode.session",
+    "promt": "KeodeSrc/PROMT.txt",
     "working_memory": "Memory/working_memory.md"
   },
-  "owner_id": 8621981362,
-  "timezone": "Asia/Novokuznetsk",
+  "timeouts": {
+    "ipc": 10,
+    "llm": 60,
+    "health_check": 10
+  },
   "limits": {
-    "max_message_len": 160,
-    "max_messages_per_day": 10,
-    "max_group_joins_per_day": 1,
-    "max_web_searches_per_hour": 30,
-    "max_offline_per_day": 3,
-    "browser_action_rate_s": 10
-  },
-  "trust": {
-    "friendship_threshold": 60,
-    "intimacy_threshold": 70,
-    "min_friendship_days": 14
-  },
-  "sleep_window": {
-    "start_hour": 23,
-    "end_hour": 12,
-    "min_duration_hours": 4,
-    "max_duration_hours": 8
-  },
-  "wake_loop": {
-    "min_minutes": 10,
-    "max_minutes": 25,
-    "enabled": true
+    "max_chars_per_msg": 160,
+    "max_messages_per_minute": 20,
+    "initiative_per_day": 10,
+    "browser_per_hour": 30
   },
   "flags": {
-    "ENABLE_SELFMOD": true,
-    "ENABLE_BROWSER": true,
-    "ENABLE_GROUPS": true,
-    "ENABLE_SHELL": true
+    "enable_shell": true,
+    "enable_browser": true,
+    "enable_selfmod": true,
+    "enable_learning": true
   },
-  "blacklist_commands": [
-    "rm -rf /",
-    "mkfs",
-    "dd of=/dev/",
-    ":(){ :|:& };:",
-    "shutdown",
-    "reboot",
-    "poweroff",
-    "> /dev/sda",
-    "chmod -R 777 /",
-    "> /etc/passwd"
-  ]
+  "blacklist": [],
+  "thresholds": {
+    "trust_friend": 60,
+    "trust_intimacy": 70,
+    "friendship_days": 14
+  },
+  "sleep_window": {
+    "start": "23:00",
+    "end": "12:00",
+    "tz": "Asia/Novokuznetsk"
+  },
+  "initiative": {
+    "min_per_day": 5,
+    "max_per_day": 10
+  },
+  "rate_limits": {
+    "llm_rpm": 30,
+    "browser_rpm": 6,
+    "search_rpm": 6
+  }
 }
